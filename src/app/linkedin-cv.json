@@ -1,0 +1,182 @@
+{
+  "experience": [
+    {
+      "company": "Carly",
+      "role": "Full Stack Developer",
+      "location": "Munich",
+      "dates": "Jul 2024 – Present",
+      "summary": "I build and maintain Carly’s customer-facing web products, Community features, and AWS serverless services.",
+      "highlights": [
+        "Web & Community — Build multilingual features with TypeScript, React, Next.js, and Node.js.",
+        "Serverless APIs — Own the website API and improve vehicle-check endpoints, caching, and content delivery.",
+        "Product delivery — Contribute to payment integrations, free-trial flows, chatbot features, analytics, SEO, and localization.",
+        "Testing — Maintain approximately 70% test coverage and build Cypress end-to-end tests for publishing questions and managing comments in Community.",
+        "Production reliability — Investigate errors in Sentry, improve logging and alerts, monitor CI/CD, and support Node.js upgrades."
+      ]
+    },
+    {
+      "company": "Unetiq GmbH",
+      "role": "Full Stack Developer",
+      "location": "Munich",
+      "dates": "Sep 2020 – Jun 2024",
+      "summary": "Delivered enterprise web applications from architecture through production for clients including Telefónica, Plansee SE, and Kiepe.",
+      "highlights": [
+        "Client delivery — Built Telefónica’s Vue.js application from scratch, took over and extended Plansee SE’s Angular codebase, and developed React features backed by Strapi for Kiepe.",
+        "APIs & data — Built REST APIs with Node.js and Express, developed PostgreSQL data models with Sequelize, and added Jest tests for backend services.",
+        "Real-time features — Implemented WebSocket communication and connected Express services to Flask for data science workloads.",
+        "Maintainability & deployment — Broke large modules into smaller components and deployed containerized applications to AWS using Docker and GitLab CI/CD."
+      ]
+    },
+    {
+      "company": "Celeritas Solutions",
+      "role": "Assistant Project Manager",
+      "location": "Karachi",
+      "dates": "Jun 2018 – Sep 2018",
+      "summary": "Helped coordinate client-facing software projects across clients, designers, and developers.",
+      "highlights": [
+        "Kept client feedback and requirements visible to the teams building app and CMS features.",
+        "Supported product improvements and delivered technical demos for clients."
+      ]
+    },
+    {
+      "company": "CDS:Digital",
+      "role": "Business Development and Client Services Associate",
+      "location": "Karāchi",
+      "dates": "Jan 2017 – May 2018",
+      "summary": "Worked with clients and delivery teams to improve apps, websites, and CMS products.",
+      "highlights": [
+        "Coordinated client communication with designers and developers so feedback could inform product updates.",
+        "Analyzed app and CMS usage to identify trends, assess usability, and recommend improvements.",
+        "Used monthly results to identify prospective clients and match them with relevant services."
+      ]
+    },
+    {
+      "company": "CDS:Digital",
+      "role": "Business Development Associate",
+      "location": "Pakistan",
+      "dates": "Jan 2016 – Dec 2016",
+      "summary": "Generated leads for CDS:Digital’s in-house software products.",
+      "highlights": [
+        "Identified prospective customers and contacted them by email, LinkedIn, and phone.",
+        "Explained product capabilities and how they could address each prospect’s needs."
+      ]
+    },
+    {
+      "company": "CDS:Digital",
+      "role": "Customer Support Executive",
+      "location": "Business Avenue, Shahrah-e-Faisal, Karachi, Pakistan",
+      "dates": "Apr 2015 – Dec 2015",
+      "summary": "",
+      "highlights": [
+        "Reached out to potential clients/customers and introduced CDS's products, understood their needs, and provided digital solutions. - Generated leads for potential clients for CDS software products. - Identified and pursued new business opportunities, developed a strong understanding of CDS products and services, generated high-quality leads, and maintained positive relationships with clients and customers. - Sales and marketing experience, strong communication and interpersonal skills, ability to identify and pursue new business opportunities, and understanding of digital solutions and software products."
+      ]
+    },
+    {
+      "company": "Telenor Pakistan",
+      "role": "Customer Services Coordinator",
+      "location": "Gulshan Sales & Service Center",
+      "dates": "Jan 2015 – Mar 2015",
+      "summary": "Ensure Biometric Verification System (BVS) related activities being done as per the prescribed process. Adhere to administration requirements and discipline at the S&CS. Working as a team player in a harmonized manner.",
+      "highlights": []
+    },
+    {
+      "company": "Pakistan Steel Mills Corporation",
+      "role": "Internee",
+      "location": "",
+      "dates": "Jun 2011 – Jun 2011",
+      "summary": "",
+      "highlights": []
+    }
+  ],
+  "education": [
+    {
+      "school": "ReDI School of Digital Integration",
+      "degree": "Python Intermediate",
+      "dates": "Mar 2022 – Jun 2022"
+    },
+    {
+      "school": "EPICODE",
+      "degree": "Full Stack Software Developer",
+      "dates": "2019 – 2020"
+    },
+    {
+      "school": "IUBH University of Applied Sciences",
+      "degree": "Master of Business Administration - MBA",
+      "dates": "2018 – 2020"
+    },
+    {
+      "school": "NED University of Engineering and Technology",
+      "degree": "Bachelor of Engineering (BE)",
+      "dates": "2008 – 2012"
+    },
+    {
+      "school": "Foundation Public School",
+      "degree": "A' Level",
+      "dates": "2006 – 2008"
+    },
+    {
+      "school": "Toronto School Of Academic Excellence",
+      "degree": "O' Level",
+      "dates": "2004 – 2006"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Computer Science Principles: Digital Information",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Computer Science Principles: The Internet",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Computer Science Principles: Programming",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Programming Foundations: Fundamentals (2011)",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Web Programming Foundations",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Learning Git and GitHub",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "HTTP Essential Training",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Learning ECMAScript 6",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "JavaScript: Async",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "React.js Essential Training",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "React: Creating and Hosting a Full-Stack Site",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "Web Security: User Authentication and Access Control",
+      "issuer": "LinkedIn"
+    },
+    {
+      "name": "JavaScript Algorithms and Data Structures",
+      "issuer": "freeCodeCamp"
+    },
+    {
+      "name": "Back End Development and APIs",
+      "issuer": "freeCodeCamp"
+    }
+  ],
+  "recommendations": []
+}
