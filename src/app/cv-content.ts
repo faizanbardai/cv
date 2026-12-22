@@ -1,3 +1,5 @@
+import linkedInCv from './linkedin-cv.json'
+
 export const profile = {
   name: 'Faizan Bardai',
   title: 'Full Stack Software Engineer',
@@ -112,3 +114,17 @@ export const certifications = [
   'Back End Development and APIs',
   'JavaScript Algorithms and Data Structures',
 ]
+
+const recommendations: { author: string; quote: string }[] =
+  linkedInCv.recommendations
+
+export const cv = {
+  experience: linkedInCv.experience.length
+    ? linkedInCv.experience
+    : experience.map((job) => ({ ...job, summary: '' })),
+  education: linkedInCv.education.length ? linkedInCv.education : education,
+  certifications: linkedInCv.certifications.length
+    ? linkedInCv.certifications
+    : certifications.map((name) => ({ name, issuer: '' })),
+  recommendations,
+}

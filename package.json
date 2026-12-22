@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "linkedin:preview": "node scripts/export-linkedin.mts --preview",
+    "linkedin:export": "node scripts/export-linkedin.mts",
     "lint": "eslint ."
   },
   "dependencies": {

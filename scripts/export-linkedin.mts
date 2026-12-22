@@ -1,14 +1,14 @@
-import 'server-only'
-import { createHash } from 'node:crypto'
-import { unstable_cache } from 'next/cache'
-import { certifications, education, experience } from './cv-content'
+import { createHash, randomUUID } from 'node:crypto'
+import { rename, unlink, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
 const snapshotUrl = 'https://api.linkedin.com/rest/memberSnapshotData'
-const cacheSeconds = 3600
 
 type Domain = 'POSITIONS' | 'EDUCATION' | 'CERTIFICATIONS' | 'RECOMMENDATIONS'
 type Row = Record<string, unknown>
 type Recommendation = { author: string; quote: string }
+
+class SnapshotError extends Error {}
 
 function isRecord(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -24,6 +24,7 @@ async function fetchSnapshot(domain: Domain, accessToken: string) {
   const rows: Row[] = []
   let start = 0
   let count: number | undefined
+  let probing = false
 
   for (let page = 0; page < 25; page += 1) {
     const url = new URL(snapshotUrl)
@@ -45,22 +46,26 @@ async function fetchSnapshot(domain: Domain, accessToken: string) {
       redirect: 'error',
       signal,
     }).catch(() => {
-      throw new Error('LinkedIn snapshot request failed')
+      throw new SnapshotError(
+        `${signal.aborted ? 'request timed out' : 'request failed'} at start=${start}`,
+      )
     })
 
+    // LinkedIn can return a bare 404 for a page beyond the last advertised page.
+    if (response.status === 404 && probing) return rows
+
     const payload: unknown = await response.json().catch(() => null)
-    if (!isRecord(payload))
-      throw new Error('Invalid LinkedIn snapshot response')
     if (
       response.status === 404 &&
+      isRecord(payload) &&
       field(payload, 'message').includes('No data found for this memberId')
     ) {
       return rows
     }
     if (!response.ok)
-      throw new Error(
-        `LinkedIn snapshot request returned HTTP ${response.status}`,
-      )
+      throw new SnapshotError(`HTTP ${response.status} at start=${start}`)
+    if (!isRecord(payload))
+      throw new SnapshotError(`invalid response at start=${start}`)
 
     const snapshot =
       Array.isArray(payload.elements) &&
@@ -69,7 +74,7 @@ async function fetchSnapshot(domain: Domain, accessToken: string) {
           isRecord(element) && element.snapshotDomain === domain,
       )
     if (!isRecord(snapshot) || !Array.isArray(snapshot.snapshotData)) {
-      throw new Error('Invalid LinkedIn snapshot data')
+      throw new SnapshotError(`invalid snapshot data at start=${start}`)
     }
 
     rows.push(...snapshot.snapshotData.filter(isRecord))
@@ -94,13 +99,14 @@ async function fetchSnapshot(domain: Domain, accessToken: string) {
       (nextCount != null &&
         (!Number.isSafeInteger(Number(nextCount)) || Number(nextCount) < 1))
     ) {
-      throw new Error('Invalid LinkedIn snapshot pagination')
+      throw new SnapshotError(`invalid pagination at start=${start}`)
     }
     start = nextStart
+    probing = params === undefined
     if (nextCount != null) count = Number(nextCount)
   }
 
-  throw new Error('LinkedIn snapshot exceeded the pagination limit')
+  throw new SnapshotError('pagination limit reached')
 }
 
 function newestFirst(left: string, right: string) {
@@ -201,127 +207,134 @@ function isPublicCandidate(row: Row) {
   return ['public', 'visible'].includes(field(row, 'Visibility').toLowerCase())
 }
 
-async function loadSnapshot<T>(
+async function candidates<T>(
   domain: Domain,
-  select: (rows: Row[], approvedAuthors: string[]) => T[],
+  select: (rows: Row[]) => T[],
   accessToken: string,
-  approvals: string[],
-  approvedAuthors: string[] = [],
-  preview = false,
 ) {
-  const recommendations = domain === 'RECOMMENDATIONS'
-  if (
-    recommendations ? !approvedAuthors.length : !approvals.length && !preview
-  ) {
-    return []
-  }
+  return select(
+    (await fetchSnapshot(domain, accessToken)).filter(isPublicCandidate),
+  ).map((record) => ({
+    record,
+    approval: digest(JSON.stringify([domain, record])),
+  }))
+}
 
-  async function load() {
-    const rows = await fetchSnapshot(domain, accessToken)
-    if (recommendations) return select(rows, approvedAuthors)
-
-    const candidates = select(rows.filter(isPublicCandidate), []).map(
-      (record) => ({
-        record,
-        approval: digest(JSON.stringify([domain, record])),
-      }),
-    )
-    if (preview) {
-      process.stdout.write(
-        JSON.stringify({ domain, candidates }, null, 2) + '\n',
-      )
-    }
-    return candidates
-      .filter(({ approval }) => approvals.includes(approval))
-      .map(({ record }) => record)
-  }
-
+async function main() {
   try {
-    if (preview && !recommendations) return await load()
-
-    const cached = unstable_cache(
-      async () => ({
-        records: await load(),
-        expiresAt: Date.now() + cacheSeconds * 1000,
-      }),
-      [
-        'linkedin-cv-reviewed-v1',
-        domain,
-        digest(accessToken),
-        digest(JSON.stringify(recommendations ? approvedAuthors : approvals)),
-      ],
-      { revalidate: cacheSeconds },
-    )
-    const { records, expiresAt } = await cached()
-    // Next.js can return stale data while revalidating and after refresh failures.
-    return Date.now() < expiresAt ? records : []
-  } catch {
-    console.warn(`LinkedIn snapshot unavailable for ${domain}`)
-    return []
+    process.loadEnvFile(new URL('../.env.local', import.meta.url))
+  } catch (error) {
+    if (
+      !(error instanceof Error) ||
+      !('code' in error) ||
+      error.code !== 'ENOENT'
+    ) {
+      throw new SnapshotError('could not load .env.local')
+    }
   }
-}
 
-const localCv = {
-  experience: experience.map((job) => ({ ...job, summary: '' })),
-  education,
-  certifications: certifications.map((name) => ({ name, issuer: '' })),
-  recommendations: [] as Recommendation[],
-}
-
-export async function getCvContent() {
   const accessToken = process.env.LINKEDIN_ACCESS_TOKEN?.trim()
-  if (!accessToken) return localCv
+  if (!accessToken)
+    throw new SnapshotError('set LINKEDIN_ACCESS_TOKEN in .env.local')
 
+  const preview = process.argv.includes('--preview')
+  const approvals = new Set(
+    (process.env.LINKEDIN_APPROVED_RECORDS ?? '')
+      .split(/[\s,]+/)
+      .filter(Boolean),
+  )
   const approvedAuthors = (process.env.LINKEDIN_RECOMMENDATION_AUTHORS ?? '')
     .split('|')
     .map((name) => name.trim().toLowerCase())
     .filter(Boolean)
-  const approvals = (process.env.LINKEDIN_APPROVED_RECORDS ?? '')
-    .split(/[\s,]+/)
-    .filter((approval) => /^[a-f0-9]{64}$/.test(approval))
-    .sort()
-  const preview =
-    process.env.NODE_ENV === 'development' &&
-    process.env.CV_DEBUG_LINKEDIN === '1'
 
-  const [positions, schools, credentials, recommendations] = await Promise.all([
-    loadSnapshot(
-      'POSITIONS',
-      positionRows,
-      accessToken,
-      approvals,
-      [],
-      preview,
-    ),
-    loadSnapshot(
-      'EDUCATION',
-      educationRows,
-      accessToken,
-      approvals,
-      [],
-      preview,
-    ),
-    loadSnapshot(
-      'CERTIFICATIONS',
-      certificationRows,
-      accessToken,
-      approvals,
-      [],
-      preview,
-    ),
-    loadSnapshot(
-      'RECOMMENDATIONS',
-      recommendationRows,
-      accessToken,
-      [],
-      approvedAuthors,
-    ),
-  ])
+  if (!preview && !approvals.size && !approvedAuthors.length) {
+    throw new SnapshotError(
+      'set LINKEDIN_APPROVED_RECORDS or LINKEDIN_RECOMMENDATION_AUTHORS before exporting',
+    )
+  }
+  if ([...approvals].some((id) => !/^[a-f0-9]{64}$/.test(id))) {
+    throw new SnapshotError(
+      'LINKEDIN_APPROVED_RECORDS contains an invalid approval ID',
+    )
+  }
 
-  return {
-    experience: positions.length ? positions : localCv.experience,
-    education: schools.length ? schools : localCv.education,
-    certifications: credentials.length ? credentials : localCv.certifications,
+  const [experience, education, certifications, recommendations] =
+    await Promise.all([
+      candidates('POSITIONS', positionRows, accessToken),
+      candidates('EDUCATION', educationRows, accessToken),
+      candidates('CERTIFICATIONS', certificationRows, accessToken),
+      approvedAuthors.length
+        ? fetchSnapshot('RECOMMENDATIONS', accessToken).then((rows) =>
+            recommendationRows(rows, approvedAuthors),
+          )
+        : [],
+    ])
+
+  if (preview) {
+    console.log(
+      JSON.stringify(
+        { experience, education, certifications, recommendations },
+        null,
+        2,
+      ),
+    )
+    return
+  }
+
+  const matched = new Set<string>()
+  function approvedRecords<T>(entries: { record: T; approval: string }[]) {
+    return entries.flatMap(({ record, approval }) => {
+      if (!approvals.has(approval) || matched.has(approval)) return []
+      matched.add(approval)
+      return [record]
+    })
+  }
+
+  const snapshot = {
+    experience: approvedRecords(experience),
+    education: approvedRecords(education),
+    certifications: approvedRecords(certifications),
     recommendations,
   }
+  const output = fileURLToPath(
+    new URL('../src/app/linkedin-cv.json', import.meta.url),
+  )
+  const temporary = output + '.' + randomUUID() + '.tmp'
+  await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', {
+    flag: 'wx',
+  })
+  try {
+    await rename(temporary, output)
+  } finally {
+    await unlink(temporary).catch(() => {})
+  }
+
+  console.log(
+    'Exported ' +
+      snapshot.experience.length +
+      ' roles, ' +
+      snapshot.education.length +
+      ' education entries, ' +
+      snapshot.certifications.length +
+      ' certifications, and ' +
+      snapshot.recommendations.length +
+      ' recommendations.',
+  )
+  if (matched.size < approvals.size) {
+    console.warn(
+      approvals.size -
+        matched.size +
+        ' approval IDs did not match the current eligible LinkedIn entries. Run the preview to review changes.',
+    )
+  }
 }
+
+main().catch((error: unknown) => {
+  const reason =
+    error instanceof SnapshotError
+      ? error.message
+      : 'could not process or write the snapshot'
+  console.error('LinkedIn export failed: ' + reason)
+  process.exitCode = 1
+})

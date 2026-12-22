@@ -1,22 +1,18 @@
 import Image from 'next/image'
-import { profile, projects, skills } from './cv-content'
+import { cv, profile, projects, skills } from './cv-content'
 import { getProjectActivity } from './github-projects'
-import { getCvContent } from './linkedin-cv'
 import { ProjectActivity } from './project-activity'
 import styles from './page.module.css'
 
-// Apply LinkedIn publication and freshness checks on every server render.
-// The integrations still cache their data independently.
-export const revalidate = 0
+export const revalidate = 3600
 
 export default async function Home() {
-  const [projectsWithActivity, cv] = await Promise.all([
-    Promise.all(projects.map(async (project) => ({
+  const projectsWithActivity = await Promise.all(
+    projects.map(async (project) => ({
       ...project,
       activity: await getProjectActivity(project.source, project.workflow),
-    }))),
-    getCvContent(),
-  ])
+    })),
+  )
 
   return (
     <div className={styles.shell} id="top">

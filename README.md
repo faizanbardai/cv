@@ -13,7 +13,7 @@ Edit `src/app/cv-content.ts` to update the résumé content and project links. T
 
 The project cards fetch public GitHub data on the server and revalidate it hourly on request. They show the latest default-branch CI status, the latest published release when available, repo stats, and recent merged pull requests. The descriptions, screenshots, and project links stay available if GitHub data is unavailable.
 
-## LinkedIn sync
+## Export LinkedIn content locally
 
 ### Get a member access token
 
@@ -21,16 +21,11 @@ The project cards fetch public GitHub data on the server and revalidate it hourl
 2. On the app's **Products** tab, request **Member Data Portability API (Member)** and accept the terms. LinkedIn limits it to eligible EEA and Swiss accounts.
 3. In **Docs and tools → OAuth Token Tools**, create a token for the app. Select `r_dma_portability_self_serve` and authorize your account. Copy the access token.
 
-### Set the server environment variable
+### Review and export
 
-Set `LINKEDIN_ACCESS_TOKEN` to that value. Locally, use the Git-ignored `.env.local` file in the repo root and restart Next.js. For Vercel, add it as a **Secret** under the project's [Environment Variables](https://vercel.com/docs/environment-variables) for the deployment you want to enable, then redeploy. Keep it out of Git, chat, logs, and any `NEXT_PUBLIC_` variable. The token generator flow requires no client secret in the CV app.
+1. Set `LINKEDIN_ACCESS_TOKEN` in the Git-ignored `.env.local` at the repo root. Keep the token local and replace it there when it expires or is revoked.
+2. Run `npm run linkedin:preview` to fetch the latest available [Member Snapshot](https://learn.microsoft.com/en-us/linkedin/dma/member-data-portability/shared/member-snapshot-api). Review the proposed fields and put the approval IDs for the entries you want to publish in `LINKEDIN_APPROVED_RECORDS` in `.env.local`, separated by commas. An edit to any displayed field produces a new approval ID.
+3. Optionally set `LINKEDIN_RECOMMENDATION_AUTHORS` to a `|`-separated list of names, as they appear on LinkedIn. The export includes only matching recommendations marked as received and visible.
+4. Run `npm run linkedin:export`. Review the changes to `src/app/linkedin-cv.json`, then commit and push that file for the next deployment. An API failure leaves the previous export in place.
 
-To show recommendations, set the optional `LINKEDIN_RECOMMENDATION_AUTHORS` to the names of authors whose recommendations you want to republish, separated by `|`. For example, `Jane Doe|Sam Lee`. Use the names as they appear on LinkedIn. The site only displays matching records that the snapshot marks as received and visible.
-
-### Approve profile records for publication
-
-Start the local dev server with `CV_DEBUG_LINKEDIN=1` and visit the homepage. The server terminal prints the proposed CV fields and an approval ID for each position, education entry, and certification. Review the fields and add only the IDs you want to publish to the server environment variable `LINKEDIN_APPROVED_RECORDS`, separated by commas. Restart the dev server with the preview flag unset, or redeploy after updating the environment. If any displayed field changes on LinkedIn, that version of the record needs a new approval.
-
-The site uses the [Member Snapshot API](https://learn.microsoft.com/en-us/linkedin/dma/member-data-portability/shared/member-snapshot-api) and caches approved CV fields for up to one hour. The homepage falls back to the résumé content from `src/app/cv-content.ts` for sections without a usable approved snapshot. Recommendations disappear when the cached snapshot expires and return after a successful refresh confirms that they are still eligible. The downloadable PDF is maintained separately.
-
-Generate a replacement token and update the server environment when LinkedIn's token expires or is revoked.
+The homepage reads the exported JSON and uses the local résumé for any empty profile section. All exported entries, including recommendations, stay published until you update the file and deploy again. Only the local export commands use LinkedIn credentials and approval settings. GitHub activity continues to refresh on the server, and the downloadable PDF is maintained separately.
